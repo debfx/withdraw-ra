@@ -33,6 +33,7 @@ func (i *ifaceList) Set(value string) error {
 
 var ifaces ifaceList
 var withdrawAndExit bool
+var dryRun bool
 
 func isPublicIPv6(ip net.IP) bool {
 	if ip == nil {
@@ -123,6 +124,11 @@ func sendWithdrawRA(iface *net.Interface, prefix net.IPNet) error {
 func withdrawPrefixFromInterface(iface *net.Interface, prefix net.IPNet) {
 	fmt.Printf("Withdrawing prefix %s on %s\n", prefix.String(), iface.Name)
 
+	if dryRun {
+		fmt.Printf("[DRY RUN] Skipping RA send\n")
+		return
+	}
+
 	if err := sendWithdrawRA(iface, prefix); err != nil {
 		fmt.Printf("RA send failed on %s: %v\n", iface.Name, err)
 	}
@@ -169,6 +175,7 @@ func withdrawCurrentPrefixes() {
 func main() {
 	flag.Var(&ifaces, "iface", "Interface to monitor (repeatable)")
 	flag.BoolVar(&withdrawAndExit, "withdraw-and-exit", false, "Withdraw all current prefixes and exit")
+	flag.BoolVar(&dryRun, "dry-run", false, "Print actions without sending RAs")
 	flag.Parse()
 
 	if len(ifaces) == 0 {
