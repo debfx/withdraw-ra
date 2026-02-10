@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"slices"
+	"sync"
 	"time"
 
 	systemdDaemon "github.com/coreos/go-systemd/v22/daemon"
@@ -31,6 +32,7 @@ func (i *ifaceList) Set(value string) error {
 }
 
 var ifaces ifaceList
+var withdrawAndExit bool
 
 func isPublicIPv6(ip net.IP) bool {
 	if ip == nil {
@@ -126,14 +128,60 @@ func withdrawPrefixFromInterface(iface *net.Interface, prefix net.IPNet) {
 	}
 }
 
+func withdrawCurrentPrefixes() {
+	var wg sync.WaitGroup
+
+	for _, ifaceName := range ifaces {
+		iface, err := net.InterfaceByName(ifaceName)
+		if err != nil {
+			fmt.Printf("Failed to get interface %s: %v\n", ifaceName, err)
+			continue
+		}
+
+		nlAddrs, err := netlink.AddrList(netlink.NewLinkBond(netlink.LinkAttrs{Index: iface.Index}), netlink.FAMILY_V6)
+		if err != nil {
+			fmt.Printf("Failed to get netlink addresses for %s: %v\n", ifaceName, err)
+			continue
+		}
+
+		for _, nlAddr := range nlAddrs {
+			ip := nlAddr.IP
+			if !isPublicIPv6(ip) {
+				continue
+			}
+
+			// Skip temporary/privacy addresses
+			if nlAddr.Flags&IFA_F_TEMPORARY != 0 {
+				continue
+			}
+
+			wg.Add(1)
+			go func(iface *net.Interface, prefix net.IPNet) {
+				defer wg.Done()
+				withdrawPrefixFromInterface(iface, prefix)
+			}(iface, prefix64(ip))
+		}
+	}
+
+	wg.Wait()
+}
+
 func main() {
 	flag.Var(&ifaces, "iface", "Interface to monitor (repeatable)")
+	flag.BoolVar(&withdrawAndExit, "withdraw-and-exit", false, "Withdraw all current prefixes and exit")
 	flag.Parse()
 
 	if len(ifaces) == 0 {
 		fmt.Println("At least one -iface must be specified")
 		flag.Usage()
 		os.Exit(1)
+	}
+
+	if withdrawAndExit {
+		fmt.Println("Withdrawing all current prefixes...")
+		withdrawCurrentPrefixes()
+		fmt.Println("Done.")
+		return
 	}
 
 	updates := make(chan netlink.AddrUpdate)
