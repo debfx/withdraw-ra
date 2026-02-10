@@ -16,6 +16,27 @@ https://github.com/systemd/systemd/issues/29651
 
 # Usage
 
-Install the systemd service [withdraw-ra.service](withdraw-ra.service), customize the interface list.
+Install the systemd service [withdraw-ra.service](withdraw-ra.service) (customize the interface list in ExecStart) or run `withdraw-ra` manually.
 
-Or run manually `withdraw-ra -iface eth0 -iface eth1`. Specify as many interfaces as you need.
+## Options
+
+- `-iface <interface>`: Interface to monitor (repeatable). At least one interface must be specified.
+- `-withdraw-and-exit`: Withdraw all current prefixes from the specified interfaces and exit immediately. Useful for cleanup on shutdown.
+- `-dry-run`: Print all actions without actually sending Router Advertisements. Useful for testing and debugging.
+
+## Examples
+
+Monitor multiple interfaces in daemon mode:
+```
+withdraw-ra -iface eth0 -iface eth1
+```
+
+Withdraw all current prefixes and exit:
+```
+withdraw-ra -iface eth0 -withdraw-and-exit
+```
+
+Test what would be withdrawn without sending RAs:
+```
+withdraw-ra -iface eth0 -withdraw-and-exit -dry-run
+```
