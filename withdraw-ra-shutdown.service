@@ -1,0 +1,26 @@
+[Unit]
+Description=Withdraw IPv6 RAs on shutdown
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStop=/usr/local/bin/withdraw-ra -iface eth0 -iface eth1 -withdraw-and-exit
+
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+RestrictAddressFamilies=AF_INET6 AF_UNIX AF_NETLINK
+
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectProc=invisible
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @network-io
+LockPersonality=yes
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

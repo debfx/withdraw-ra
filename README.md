@@ -18,6 +18,8 @@ https://github.com/systemd/systemd/issues/29651
 
 Install the systemd service [withdraw-ra.service](withdraw-ra.service) (customize the interface list in ExecStart) or run `withdraw-ra` manually.
 
+Optionally install [withdraw-ra-shutdown.service](withdraw-ra-shutdown.service) to withdraw all prefixes on system shutdown. This ensures a clean deprecation of prefixes when the router is shutting down.
+
 ## Options
 
 - `-iface <interface>`: Interface to monitor (repeatable). At least one interface must be specified.
