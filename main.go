@@ -109,7 +109,7 @@ func sendWithdrawRA(iface *net.Interface, prefix net.IPNet) error {
 	dst := &net.UDPAddr{IP: net.ParseIP("ff02::1")} // link-local all-nodes multicast
 
 	// Send the RA 3 times, 1 second apart
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if _, err := pconn.WriteTo(b, cm, dst); err != nil {
 			return err
 		}
